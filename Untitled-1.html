@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Контактная форма</title>
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+    <script type="text/javascript">
+        // ИНИЦИАЛИЗАЦИЯ EMAILJS
+        (function() {
+            // Инициализируем EmailJS с нашим публичным ключом
+            emailjs.init({
+              publicKey: "l3IBNwLukqs4_mYPA",
+            });
+        })();
+    </script>
+    
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 500px;           
+            margin: 50px auto;          
+            padding: 20px;
+        }
+        /* СТИЛИ ДЛЯ ГРУПП ПОЛЕЙ ФОРМЫ */
+        .form-group {
+            margin-bottom: 20px;        
+        }
+        
+        label {
+            display: block;             /* Делаем метку блочным элементом (на всю ширину) */
+            margin-bottom: 5px;         
+            font-weight: bold;          
+        }
+        /* СТИЛИ ДЛЯ ПОЛЕЙ ВВОДА */
+        input[type="text"],
+        input[type="email"],
+        textarea {
+            width: 100%;                
+            padding: 10px;              
+            border: 1px solid #ddd;     
+            border-radius: 4px;         
+            box-sizing: border-box;    
+        }
+        /* СТИЛИ ДЛЯ TEXTAREA */
+        textarea {
+            resize: vertical;           /* Разрешаем изменять размер только по вертикали */
+            min-height: 100px;          
+        }
+        /* СТИЛИ ДЛЯ КНОПКИ ОТПРАВКИ */
+        button {
+            background-color: #007bff;  
+            color: white;               
+            padding: 12px 30px;         
+            border: none;               
+            border-radius: 4px;         
+            cursor: pointer;            
+            font-size: 16px;            
+            transition: background-color 0.3s; 
+        }
+        button:hover {
+            background-color: #0056b3;  
+        }
+        button:disabled {
+            background-color: #cccccc;  
+            cursor: not-allowed;        
+        }
+        .message {
+            padding: 10px;
+            border-radius: 4px;
+            margin-top: 15px;
+            display: none;              
+        }
+        .success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+    </style>
+</head>
+<body>
+    <!-- 
+      action="#" - форма никуда не отправляется по умолчанию
+      method="post" - тип запроса 
+    -->
+    <form id="contactForm" action="#" method="post">
+        <div class="form-group">
+            <label for="fio">ФИО:</label>
+            <input type="text" id="fio" name="fio" required>
+        </div>
+
+        <div class="form-group">
+            <label for="email">E-mail:</label>
+            <input type="email" id="email" name="email" required>
+        </div>
+
+        <div class="form-group">
+            <label for="mes">Сообщение:</label>
+            <textarea id="mes" name="mes" rows="4" required></textarea>
+        </div>
+
+        <button type="submit" id="submitBtn">
+            Отправить
+        </button>
+    </form>
+
+    <div id="successMessage" class="message success">
+        ✅ Сообщение успешно отправлено! Мы ответим вам в ближайшее время.
+    </div>
+
+    <div id="errorMessage" class="message error">
+        ❌ Произошла ошибка при отправке сообщения. Пожалуйста, попробуйте еще раз.
+    </div>
+
+    <script>
+        // ЖДЕМ ПОЛНОЙ ЗАГРУЗКИ ДОКУМЕНТА
+        document.addEventListener('DOMContentLoaded', function() {
+            // ПОЛУЧАЕМ ССЫЛКИ НА ЭЛЕМЕНТЫ ДОКУМЕНТА
+            const contactForm = document.getElementById('contactForm');
+            const submitBtn = document.getElementById('submitBtn');
+            const successMessage = document.getElementById('successMessage');
+            const errorMessage = document.getElementById('errorMessage');
+
+            // ДОБАВЛЯЕМ ОБРАБОТЧИК СОБЫТИЯ ОТПРАВКИ ФОРМЫ
+            contactForm.addEventListener('submit', function(event) {
+                // ПРЕДОТВРАЩАЕМ СТАНДАРТНУЮ ОТПРАВКУ ФОРМЫ
+                event.preventDefault();
+                console.log('Начало обработки формы...');
+
+                // СКРЫВАЕМ ПРЕДЫДУЩИЕ СООБЩЕНИЯ
+                successMessage.style.display = 'none';
+                errorMessage.style.display = 'none';
+
+                // ПРОВЕРЯЕМ ВАЛИДНОСТЬ 
+                if (!contactForm.checkValidity()) {
+                    // Если форма невалидна, показываем стандартные сообщения браузера
+                    console.log('Форма невалидна');
+                    contactForm.reportValidity();
+                    return; // Прерываем выполнение функции
+                }
+
+                // ПОЛУЧАЕМ ДАННЫЕ ИЗ ФОРМЫ ДЛЯ ПРОВЕРКИ
+                const formData = new FormData(contactForm);
+                console.log('Данные формы:', {
+                    fio: formData.get('fio'),
+                    email: formData.get('email'),
+                    mes: formData.get('mes')
+                });
+                
+                // БЛОКИРУЕМ КНОПКУ НА ВРЕМЯ ОТПРАВКИ
+                // Это предотвращает множественные отправки
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Отправка...';
+                
+                console.log('Отправка данных через EmailJS...');
+                
+                // ОТПРАВЛЯЕМ ФОРМУ ЧЕРЕЗ EMAILJS
+                // this - ссылка на саму форму (contactForm)
+                emailjs.sendForm('service_0p6rxzi', 'template_w8xyfek', this)
+                    .then(function(response) {
+                        // УСПЕШНАЯ ОТПРАВКА
+                        console.log('✅ УСПЕХ! Статус:', response.status, 'Текст:', response.text);
+                        
+                        // ПОКАЗЫВАЕМ СООБЩЕНИЕ ОБ УСПЕХЕ
+                        successMessage.style.display = 'block';
+                        
+                        // ОЧИЩАЕМ ФОРМУ ПОСЛЕ УСПЕШНОЙ ОТПРАВКИ
+                        contactForm.reset();
+                        
+                        // ПРОКРУЧИВАЕМ СТРАНИЦУ К СООБЩЕНИЮ ОБ УСПЕХЕ
+                        successMessage.scrollIntoView({ behavior: 'smooth' });
+                    })
+                    .catch(function(error) {
+                        // ОБРАБОТКА ОШИБКИ
+                        console.error('❌ ОШИБКА:', error);
+                        
+                        // ПОКАЗЫВАЕМ СООБЩЕНИЕ ОБ ОШИБКЕ
+                        errorMessage.style.display = 'block';
+                        
+                        // ПРОКРУЧИВАЕМ СТРАНИЦУ К СООБЩЕНИЮ ОБ ОШИБКЕ
+                        errorMessage.scrollIntoView({ behavior: 'smooth' });
+                    })
+                    .finally(function() {
+                        // ЭТОТ КОД ВЫПОЛНИТСЯ В ЛЮБОМ СЛУЧАЕ
+                        // ВОССТАНАВЛИВАЕМ КНОПКУ НЕЗАВИСИМО ОТ РЕЗУЛЬТАТА
+                        submitBtn.disabled = false;
+                        submitBtn.textContent = 'Отправить';
+                        
+                        console.log('Обработка формы завершена');
+                    });
+            });
+            
+            console.log('Форма инициализирована и готова к работе');
+        });
+    </script>
+</body>
+</html>
